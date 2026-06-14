@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FastBorrow — Sistema de Empréstimos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">FB</div>
+    <div>
+      <div class="brand-name">FastBorrow</div>
+      <div class="brand-sub">Sistema de Empréstimos</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a class="nav-item active" data-view="dashboard" onclick="showView('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </a>
+    <a class="nav-item" data-view="emprestimos" onclick="showView('emprestimos')">
+      <span class="nav-icon">⇄</span> Empréstimos
+    </a>
+    <a class="nav-item" data-view="historico" onclick="showView('historico')">
+      <span class="nav-icon">◎</span> Histórico
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-time" id="relogio">--:--</div>
+    <div class="sidebar-date" id="data-hoje"></div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN CONTENT ═══ -->
+<main class="main">
+
+  <!-- ── HEADER ── -->
+  <header class="top-header">
+    <div class="header-left">
+      <h1 class="page-title" id="page-title">Dashboard</h1>
+    </div>
+    <div class="header-right">
+      <button class="btn-primary" onclick="abrirModal()">
+        <span>+</span> Novo Empréstimo
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ VIEW: DASHBOARD ══ -->
+  <section id="view-dashboard" class="view active">
+    <div class="stats-grid">
+      <div class="stat-card stat-active">
+        <div class="stat-label">Empréstimos Ativos</div>
+        <div class="stat-number" id="stat-ativos">—</div>
+        <div class="stat-bar"><div class="stat-fill fill-active"></div></div>
+      </div>
+      <div class="stat-card stat-returned">
+        <div class="stat-label">Devolvidos Hoje</div>
+        <div class="stat-number" id="stat-devolvidos">—</div>
+        <div class="stat-bar"><div class="stat-fill fill-returned"></div></div>
+      </div>
+      <div class="stat-card stat-total">
+        <div class="stat-label">Total de Registros</div>
+        <div class="stat-number" id="stat-total">—</div>
+        <div class="stat-bar"><div class="stat-fill fill-total"></div></div>
+      </div>
+      <div class="stat-card stat-out">
+        <div class="stat-label">Equipamentos Fora</div>
+        <div class="stat-number" id="stat-fora">—</div>
+        <div class="stat-bar"><div class="stat-fill fill-out"></div></div>
+      </div>
+    </div>
+
+    <div class="section-title">Empréstimos Ativos</div>
+    <div id="lista-ativos" class="cards-grid"></div>
+  </section>
+
+  <!-- ══ VIEW: EMPRÉSTIMOS ══ -->
+  <section id="view-emprestimos" class="view">
+    <div class="toolbar">
+      <input class="search-input" type="text" placeholder="Buscar por patrimônio ou responsável…" id="busca-input" oninput="filtrarTabela()">
+      <select class="search-input" id="filtro-status" onchange="filtrarTabela()" style="max-width:180px">
+        <option value="">Todos os status</option>
+        <option value="ativo">Ativos</option>
+        <option value="devolvido">Devolvidos</option>
+      </select>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table" id="tabela-emprestimos">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Patrimônio</th>
+            <th>Tipo</th>
+            <th>Responsável</th>
+            <th>Sala</th>
+            <th>Retirada</th>
+            <th>Devolução</th>
+            <th>Funcionário</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-emprestimos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ══ VIEW: HISTÓRICO ══ -->
+  <section id="view-historico" class="view">
+    <div class="historico-header">
+      <p class="historico-desc">Todos os registros de empréstimos realizados no sistema.</p>
+    </div>
+    <div id="lista-historico" class="timeline"></div>
+  </section>
+
+</main>
+
+<!-- ═══ MODAL EMPRÉSTIMO ═══ -->
+<div class="modal-overlay" id="modal-overlay" onclick="fecharModalOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">Novo Empréstimo</h2>
+      <button class="modal-close" onclick="fecharModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nº Patrimônio *</label>
+          <input type="text" id="f-patrimonio" class="form-input" placeholder="Ex: CB-001">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Equipamento *</label>
+          <select id="f-tipo" class="form-input">
+            <option value="chromebook">Chromebook</option>
+            <option value="controle">Controle</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Responsável (Professor) *</label>
+          <input type="text" id="f-responsavel" class="form-input" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>Sala *</label>
+          <input type="text" id="f-sala" class="form-input" placeholder="Ex: Sala 101">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Horário de Retirada *</label>
+          <input type="datetime-local" id="f-horario" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Funcionário Responsável *</label>
+          <input type="text" id="f-funcionario" class="form-input" placeholder="Seu nome">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Observações</label>
+        <textarea id="f-obs" class="form-input" rows="3" placeholder="Informações adicionais…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="fecharModal()">Cancelar</button>
+      <button class="btn-primary" onclick="salvarEmprestimo()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast" id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
